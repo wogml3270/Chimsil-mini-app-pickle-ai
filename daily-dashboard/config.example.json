@@ -1,0 +1,29 @@
+{
+  "calendars": [
+    { "label": "회사", "account": "work@example.com" },
+    { "label": "개인", "account": "personal@example.com" }
+  ],
+  "locations": [
+    { "label": "집", "coords": "37.5000, 127.0000" },
+    { "label": "사무실", "coords": "37.4980, 127.0276" }
+  ],
+  "morning_calls": [
+    { "label": "07:40 모닝콜", "path": "scheduled-actions/example-morning-call/action.md" }
+  ],
+  "tasks": [
+    {
+      "id": "t_sample_work",
+      "group": "회사",
+      "title": "샘플 업무: 주간 회의 자료 정리",
+      "due": "이번주",
+      "done": false
+    },
+    {
+      "id": "t_sample_personal",
+      "group": "개인",
+      "title": "샘플 개인 일정: 병원 예약 확인",
+      "due": "오늘",
+      "done": false
+    }
+  ]
+}

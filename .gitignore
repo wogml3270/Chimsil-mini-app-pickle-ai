@@ -1,0 +1,13 @@
+# 개인 설정 (계정·좌표·할 일) — 커밋 금지
+config.json
+
+# SQLite 런타임 파일 (개인 데이터 포함)
+dashboard.db
+*.db
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

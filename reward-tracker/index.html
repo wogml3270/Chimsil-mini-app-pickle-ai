@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>수익 테스트 트래커</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #f0f2f8;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --win: #059669;
+      --win-soft: #ecfdf5;
+      --wait: #d97706;
+      --wait-soft: #fffbeb;
+      --miss: #6b7280;
+      --miss-soft: #f3f4f6;
+      --danger: #dc2626;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0f17;
+        --surface: #131a26;
+        --surface-2: #1c2536;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #263144;
+        --accent: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.14);
+        --win: #34d399;
+        --win-soft: rgba(16, 185, 129, 0.14);
+        --wait: #fbbf24;
+        --wait-soft: rgba(245, 158, 11, 0.14);
+        --miss: #9ca3af;
+        --miss-soft: rgba(156, 163, 175, 0.14);
+        --danger: #f87171;
+        --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 16px calc(32px + env(safe-area-inset-bottom));
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn-add {
+      flex-shrink: 0;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 720px) {
+      .stats {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-value.win { color: var(--win); }
+    .stat-value.wait { color: var(--wait); }
+
+    .stat-sub {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 760px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .badge.wait { background: var(--wait-soft); color: var(--wait); }
+    .badge.win { background: var(--win-soft); color: var(--win); }
+    .badge.miss { background: var(--miss-soft); color: var(--miss); }
+    .badge.dday {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.cat {
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .card-reward {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .meta-list {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .meta-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .meta-val a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .status-group {
+      display: flex;
+      gap: 5px;
+    }
+
+    .st-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .st-btn.active-wait { background: var(--wait-soft); color: var(--wait); border-color: var(--wait); }
+    .st-btn.active-win { background: var(--win-soft); color: var(--win); border-color: var(--win); }
+    .st-btn.active-miss { background: var(--miss-soft); color: var(--text); border-color: var(--muted); }
+
+    .amount-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .amount-input {
+      width: 96px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .footer-action {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .prompt-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 17px;
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .modal-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-cancel {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 14px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px dashed var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <h1>💸 수익 테스트 트래커</h1>
+        <p>응모한 공모전·이벤트와 예상 보상을 한눈에</p>
+      </div>
+      <button class="btn-add" id="openAddBtn">+ 직접 추가</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">총 응모</div>
+        <div class="stat-value" id="statTotal">0건</div>
+        <div class="stat-sub" id="statWait">대기중 0건</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">확정 수익</div>
+        <div class="stat-value win" id="statEarned">0원</div>
+        <div class="stat-sub" id="statWins">당첨 0건</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">기대 최대 보상</div>
+        <div class="stat-value" id="statPotential">0원</div>
+        <div class="stat-sub">대기중 최고가 합산</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">다음 발표일</div>
+        <div class="stat-value wait" id="statNext">-</div>
+        <div class="stat-sub" id="statNextName">예정 없음</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">전체</button>
+        <button class="filter-btn" data-filter="waiting">대기중</button>
+        <button class="filter-btn" data-filter="won">당첨</button>
+        <button class="filter-btn" data-filter="lost">미당첨</button>
+      </div>
+    </div>
+
+    <div class="grid" id="list"></div>
+
+    <div class="footer-action">
+      <a class="prompt-link" href="prompt:수익 테스트 트래커에 넣을 만한 새 공모전이나 이벤트 더 찾아줘">🔍 새 이벤트 더 찾아달라고 하기</a>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>새 응모 내역 추가</h2>
+      <div class="field">
+        <label>제목</label>
+        <input id="fTitle" placeholder="예: 고용노동부 AI 정책 질문 공모" />
+      </div>
+      <div class="field">
+        <label>분류</label>
+        <select id="fCategory">
+          <option value="퀴즈·설문">퀴즈·설문</option>
+          <option value="공모전">공모전</option>
+          <option value="바운티">바운티</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>발표일 (YYYY-MM-DD)</label>
+        <input id="fAnnounce" type="date" />
+      </div>
+      <div class="field">
+        <label>경품 / 상금 설명</label>
+        <input id="fRewardText" placeholder="예: 네이버페이 5,000원 (400명)" />
+      </div>
+      <div class="field">
+        <label>최대 기대 금액 (원)</label>
+        <input id="fMaxValue" type="number" placeholder="5000" />
+      </div>
+      <div class="field">
+        <label>메모 / 링크</label>
+        <input id="fNote" placeholder="URL 또는 참여 메모" />
+      </div>
+      <div class="modal-btns">
+        <button class="btn-cancel" id="closeAddBtn">취소</button>
+        <button class="btn-save" id="saveAddBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 예시 데이터입니다. 실제 응모 내역은 브라우저 localStorage에 저장됩니다.
+    const BASE_ITEMS = [
+      {
+        id: "sample_survey",
+        title: "예시: 시민 만족도 설문 이벤트",
+        category: "퀴즈·설문",
+        appliedDate: "2026-01-05",
+        announceDate: "2026-01-12",
+        rewardText: "모바일 상품권 5,000원 (100명 추첨)",
+        maxValue: 5000,
+        method: "설문 제출 완료",
+        alarm: "발표일 확인",
+        url: "https://example.com/event/1"
+      },
+      {
+        id: "sample_contest",
+        title: "예시: 슬로건 공모전",
+        category: "공모전",
+        appliedDate: "2026-01-10",
+        announceDate: "2026-02-05",
+        rewardText: "대상 50,000원 (1명)",
+        maxValue: 50000,
+        method: "이메일 접수 완료",
+        alarm: "발표일 확인",
+        url: "https://example.com/event/2"
+      }
+    ];
+
+    let currentFilter = "all";
+
+    function loadCustomItems() {
+      try {
+        const raw = localStorage.getItem("custom_entries");
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomItems(items) {
+      localStorage.setItem("custom_entries", JSON.stringify(items));
+    }
+
+    function getEntryState(id) {
+      try {
+        const raw = localStorage.getItem("entry_" + id);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return { status: "waiting", earned: 0 };
+    }
+
+    function setEntryState(id, state) {
+      localStorage.setItem("entry_" + id, JSON.stringify(state));
+    }
+
+    function formatWon(n) {
+      return Number(n || 0).toLocaleString("ko-KR") + "원";
+    }
+
+    function calcDDay(dateStr) {
+      if (!dateStr) return "미정";
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const target = new Date(y, m - 1, d);
+      const diff = Math.round((target - today) / (1000 * 60 * 60 * 24));
+      if (diff === 0) return "D-DAY";
+      if (diff > 0) return "D-" + diff;
+      return "D+" + Math.abs(diff);
+    }
+
+    function getAllItems() {
+      return [...BASE_ITEMS, ...loadCustomItems()].sort((a, b) =>
+        (a.announceDate || "9999-12-31").localeCompare(b.announceDate || "9999-12-31")
+      );
+    }
+
+    function render() {
+      const items = getAllItems().map(item => ({
+        ...item,
+        state: getEntryState(item.id)
+      }));
+
+      const totalCount = items.length;
+      const waitItems = items.filter(i => i.state.status === "waiting");
+      const wonItems = items.filter(i => i.state.status === "won");
+      const earnedSum = wonItems.reduce((acc, i) => acc + Number(i.state.earned || 0), 0);
+      const potentialSum = waitItems.reduce((acc, i) => acc + Number(i.maxValue || 0), 0);
+
+      document.getElementById("statTotal").textContent = totalCount + "건";
+      document.getElementById("statWait").textContent = "대기중 " + waitItems.length + "건";
+      document.getElementById("statEarned").textContent = formatWon(earnedSum);
+      document.getElementById("statWins").textContent = "당첨 " + wonItems.length + "건";
+      document.getElementById("statPotential").textContent = formatWon(potentialSum);
+
+      if (waitItems.length > 0) {
+        const nextItem = waitItems[0];
+        document.getElementById("statNext").textContent = calcDDay(nextItem.announceDate);
+        document.getElementById("statNextName").textContent = nextItem.title;
+      } else {
+        document.getElementById("statNext").textContent = "-";
+        document.getElementById("statNextName").textContent = "예정 없음";
+      }
+
+      const filtered = items.filter(i => currentFilter === "all" || i.state.status === currentFilter);
+      const listEl = document.getElementById("list");
+      listEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty">해당 상태의 응모 내역이 없어.</div>';
+        return;
+      }
+
+      filtered.forEach(item => {
+        const st = item.state.status;
+        const stLabel = st === "won" ? "당첨" : st === "lost" ? "미당첨" : "대기중";
+        const stClass = st === "won" ? "win" : st === "lost" ? "miss" : "wait";
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-top">
+            <div class="badges">
+              <span class="badge ${stClass}">${stLabel}</span>
+              <span class="badge dday">${calcDDay(item.announceDate)}</span>
+              <span class="badge cat">${item.category}</span>
+            </div>
+          </div>
+          <h3 class="card-title">${escapeHtml(item.title)}</h3>
+          <div class="card-reward">${escapeHtml(item.rewardText)}</div>
+          <div class="meta-list">
+            <span class="meta-label">발표일</span>
+            <span class="meta-val">${escapeHtml(item.announceDate || "미정")}</span>
+            <span class="meta-label">진행</span>
+            <span class="meta-val">${escapeHtml(item.method || "-")}</span>
+            <span class="meta-label">알람</span>
+            <span class="meta-val">${escapeHtml(item.alarm || "-")}</span>
+            ${item.url ? `<span class="meta-label">출처</span><span class="meta-val"><a href="${escapeAttr(item.url)}" target="_blank" rel="noopener">공고 열기 ↗</a></span>` : ""}
+          </div>
+          <div class="card-actions">
+            <div class="status-group">
+              <button class="st-btn ${st === "waiting" ? "active-wait" : ""}" data-id="${item.id}" data-st="waiting">대기중</button>
+              <button class="st-btn ${st === "won" ? "active-win" : ""}" data-id="${item.id}" data-st="won">당첨</button>
+              <button class="st-btn ${st === "lost" ? "active-miss" : ""}" data-id="${item.id}" data-st="lost">미당첨</button>
+            </div>
+            ${st === "won" ? `
+              <div class="amount-box">
+                <input class="amount-input" type="number" data-amt-id="${item.id}" value="${Number(item.state.earned || item.maxValue || 0)}" placeholder="수익(원)" />
+                <span style="font-size:12px;color:var(--muted)">원</span>
+              </div>
+            ` : ""}
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      listEl.querySelectorAll(".st-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.id;
+          const nextStatus = btn.dataset.st;
+          const prev = getEntryState(id);
+          const item = getAllItems().find(x => x.id === id);
+          const nextEarned = nextStatus === "won" ? (prev.earned > 0 ? prev.earned : (item ? item.maxValue : 0)) : 0;
+          setEntryState(id, { status: nextStatus, earned: nextEarned });
+          render();
+        });
+      });
+
+      listEl.querySelectorAll(".amount-input").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const id = inp.dataset.amtId;
+          const prev = getEntryState(id);
+          setEntryState(id, { ...prev, earned: Math.max(0, Number(inp.value) || 0) });
+          render();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    const backdrop = document.getElementById("modalBackdrop");
+    document.getElementById("openAddBtn").addEventListener("click", () => {
+      backdrop.classList.add("open");
+    });
+    document.getElementById("closeAddBtn").addEventListener("click", () => {
+      backdrop.classList.remove("open");
+    });
+    document.getElementById("saveAddBtn").addEventListener("click", () => {
+      const title = document.getElementById("fTitle").value.trim();
+      if (!title) return;
+      const custom = loadCustomItems();
+      const id = "custom_" + Date.now();
+      const note = document.getElementById("fNote").value.trim();
+      const isUrl = /^https?:\/\//i.test(note);
+      custom.push({
+        id,
+        title,
+        category: document.getElementById("fCategory").value,
+        appliedDate: new Date().toISOString().slice(0, 10),
+        announceDate: document.getElementById("fAnnounce").value || "",
+        rewardText: document.getElementById("fRewardText").value.trim() || "경품 미정",
+        maxValue: Number(document.getElementById("fMaxValue").value) || 0,
+        method: isUrl ? "직접 추가" : (note || "직접 추가"),
+        alarm: "직접 확인",
+        url: isUrl ? note : ""
+      });
+      saveCustomItems(custom);
+      document.getElementById("fTitle").value = "";
+      document.getElementById("fRewardText").value = "";
+      document.getElementById("fMaxValue").value = "";
+      document.getElementById("fNote").value = "";
+      backdrop.classList.remove("open");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

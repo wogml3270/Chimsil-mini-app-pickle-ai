@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>데일리 대시보드</title>
+  <style>
+    :root {
+      --bg: #f5f6fa;
+      --surface: #ffffff;
+      --surface-2: #eef1f7;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --work: #7c3aed;
+      --work-soft: #f5f3ff;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0f17;
+        --surface: #131a26;
+        --surface-2: #1c2536;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #263144;
+        --accent: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.14);
+        --work: #a78bfa;
+        --work-soft: rgba(167, 139, 250, 0.14);
+        --ok: #34d399;
+        --ok-soft: rgba(16, 185, 129, 0.14);
+        --warn: #fbbf24;
+        --warn-soft: rgba(245, 158, 11, 0.14);
+        --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 18px 16px calc(32px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .btn-refresh {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .top-strip {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 720px) {
+      .top-strip {
+        grid-template-columns: 1.2fr 1fr;
+      }
+    }
+
+    .panel {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--ok);
+    }
+    .dot.off { background: var(--muted); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 820px) {
+      .main-grid {
+        grid-template-columns: 1fr 1.25fr;
+        align-items: start;
+      }
+    }
+
+    .event-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .event-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .event-item:first-child { padding-top: 0; }
+
+    .ev-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .ev-tag.work { background: var(--work-soft); color: var(--work); }
+    .ev-tag.pers { background: var(--accent-soft); color: var(--accent); }
+
+    .event-item > div { min-width: 0; flex: 1; }
+    .ev-title {
+      font-size: 14px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .ev-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+
+    .task-row.done { opacity: 0.55; }
+    .task-row.done .task-title { text-decoration: line-through; }
+
+    .task-check {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-body { flex: 1; min-width: 0; }
+    .task-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    .task-badges {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+      align-items: center;
+    }
+    .t-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .t-badge.work { background: var(--work-soft); color: var(--work); }
+    .t-badge.pers { background: var(--accent-soft); color: var(--accent); }
+    .t-due {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .task-del {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+      width: 100%;
+    }
+    .add-row select {
+      flex-shrink: 0;
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .add-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .add-row button {
+      flex-shrink: 0;
+      white-space: nowrap;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quick-prompts {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .p-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+    }
+
+    .empty {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <h1>📋 데일리 대시보드</h1>
+        <p id="todayLabel"></p>
+      </div>
+      <button class="btn-refresh" id="refreshBtn">🔄 새로고침</button>
+    </div>
+
+    <div class="top-strip">
+      <div class="panel">
+        <div class="panel-title"><span>🌤️ 날씨</span></div>
+        <div class="pill-row" id="weatherRow"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span>⏰ 평일 모닝콜</span></div>
+        <div class="pill-row" id="morningRow"></div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="panel">
+        <div class="panel-title"><span>📅 향후 7일 캘린더</span></div>
+        <div id="eventsList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>✅ 업무 · 개인 체크리스트</span>
+          <span id="taskCounter" style="font-family:'JetBrains Mono',monospace;"></span>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" data-grp="전체">전체</button>
+          <button class="tab-btn" data-grp="회사">회사</button>
+          <button class="tab-btn" data-grp="개인">개인</button>
+        </div>
+        <div class="task-list" id="taskList"></div>
+        <div class="add-row">
+          <select id="newGrp">
+            <option value="회사">회사</option>
+            <option value="개인">개인</option>
+          </select>
+          <input id="newTitle" placeholder="새 할 일 추가..." />
+          <button id="addBtn">추가</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-prompts">
+      <a class="p-link" href="prompt:오늘 슬랙이랑 메일 새로 스캔해서 브리핑해 줘">🔍 슬랙·메일 새로 스캔하기</a>
+      <a class="p-link" href="prompt:내일 모닝콜 시간 조정하고 싶어">⏰ 모닝콜 시간 바꾸기</a>
+    </div>
+  </div>
+
+  <script>
+    let state = window.initialData || { tasks: [], events: [], weather: [], morning_calls: [] };
+    let activeGroup = "전체";
+
+    function formatToday() {
+      const d = new Date();
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+    }
+
+    function formatEventTime(iso) {
+      if (!iso) return "";
+      if (iso.length === 10) return iso + " 종일";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${m}/${day} ${hh}:${mm}`;
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      document.getElementById("todayLabel").textContent = formatToday();
+
+      const wRow = document.getElementById("weatherRow");
+      const weather = state.weather || [];
+      wRow.innerHTML = weather.length
+        ? weather.map(w => `<div class="pill">${esc(w.place.split(" ").pop())} ${w.temp !== undefined ? w.temp + "°C" : ""} · ${esc(w.condition)}</div>`).join("")
+        : '<div class="empty">날씨 정보 불러오는 중...</div>';
+
+      const mRow = document.getElementById("morningRow");
+      const calls = state.morning_calls || [];
+      mRow.innerHTML = calls.length
+        ? calls.map(c => `<div class="pill"><span class="dot ${c.active ? "" : "off"}"></span>${esc(c.label)} ${c.active ? "ON" : "일시정지"}</div>`).join("")
+        : '<div class="empty">모닝콜 정보 없음</div>';
+
+      const evList = document.getElementById("eventsList");
+      const events = state.events || [];
+      evList.innerHTML = events.length
+        ? events.map(e => `
+            <div class="event-item">
+              <div>
+                <div class="ev-title">${esc(e.summary)}</div>
+                <div class="ev-meta">${esc(formatEventTime(e.start))}${e.location ? " · " + esc(e.location) : ""}</div>
+              </div>
+              <span class="ev-tag ${e.source === "회사" ? "work" : "pers"}">${esc(e.source)}</span>
+            </div>
+          `).join("")
+        : '<div class="empty">향후 7일 등록된 일정이 없어.</div>';
+
+      const tasks = state.tasks || [];
+      const openCount = tasks.filter(t => !t.done).length;
+      document.getElementById("taskCounter").textContent = `남은 ${openCount} / ${tasks.length}`;
+
+      const filtered = tasks.filter(t => activeGroup === "전체" || t.group === activeGroup);
+      const tList = document.getElementById("taskList");
+      tList.innerHTML = "";
+
+      if (!filtered.length) {
+        tList.innerHTML = '<div class="empty">할 일이 없어!</div>';
+        return;
+      }
+
+      filtered.forEach(t => {
+        const row = document.createElement("div");
+        row.className = "task-row" + (t.done ? " done" : "");
+        row.innerHTML = `
+          <input class="task-check" type="checkbox" ${t.done ? "checked" : ""} />
+          <div class="task-body">
+            <div class="task-title">${esc(t.title)}</div>
+            <div class="task-badges">
+              <span class="t-badge ${t.group === "회사" ? "work" : "pers"}">${esc(t.group)}</span>
+              <span class="t-due">${esc(t.due)}</span>
+            </div>
+          </div>
+          <button class="task-del" title="삭제">✕</button>
+        `;
+        row.querySelector(".task-check").addEventListener("change", async (e) => {
+          const done = e.target.checked;
+          const res = await fetch("api/tasks/toggle", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: t.id, done })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            state.tasks = data.tasks;
+            render();
+          }
+        });
+        row.querySelector(".task-del").addEventListener("click", async () => {
+          const res = await fetch("api/tasks/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: t.id })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            state.tasks = data.tasks;
+            render();
+          }
+        });
+        tList.appendChild(row);
+      });
+    }
+
+    async function refreshData(force = false) {
+      const btn = document.getElementById("refreshBtn");
+      btn.textContent = "불러오는 중...";
+      try {
+        const res = await fetch("api/refresh" + (force ? "?force=1" : ""));
+        const data = await res.json();
+        state = data;
+        render();
+      } catch {}
+      btn.textContent = "🔄 새로고침";
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", () => refreshData(true));
+    document.getElementById("addBtn").addEventListener("click", async () => {
+      const inp = document.getElementById("newTitle");
+      const title = inp.value.trim();
+      if (!title) return;
+      const group = document.getElementById("newGrp").value;
+      const res = await fetch("api/tasks/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, group, due: "오늘" })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        inp.value = "";
+        state.tasks = data.tasks;
+        render();
+      }
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeGroup = btn.dataset.grp;
+        render();
+      });
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refreshData(false);
+    });
+
+    render();
+  </script>
+</body>
+</html>
