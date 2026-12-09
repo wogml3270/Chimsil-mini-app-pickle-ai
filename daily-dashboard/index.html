@@ -201,8 +201,16 @@
       overflow-wrap: anywhere;
     }
 
+    .sync-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin: -4px 0 8px;
+      letter-spacing: -0.01em;
+    }
+
     .tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 10px;
     }
@@ -221,6 +229,11 @@
       background: var(--text);
       color: var(--bg);
       border-color: var(--text);
+    }
+    .tab-btn[data-grp="체크완료"].active {
+      background: var(--ok);
+      color: #fff;
+      border-color: var(--ok);
     }
 
     .task-list {
@@ -387,10 +400,12 @@
           <span>✅ 업무 · 개인 체크리스트</span>
           <span id="taskCounter" style="font-family:'JetBrains Mono',monospace;"></span>
         </div>
-        <div class="tabs">
+        <div class="sync-hint" id="syncHint">지라 · 슬랙 1시간마다 자동 동기화</div>
+        <div class="tabs" id="taskTabs">
           <button class="tab-btn active" data-grp="전체">전체</button>
           <button class="tab-btn" data-grp="회사">회사</button>
           <button class="tab-btn" data-grp="개인">개인</button>
+          <button class="tab-btn" data-grp="체크완료">체크완료</button>
         </div>
         <div class="task-list" id="taskList"></div>
         <div class="add-row">
@@ -413,11 +428,13 @@
   <script>
     let state = window.initialData || { tasks: [], events: [], weather: [], morning_calls: [] };
     let activeGroup = "전체";
+    let lastUpdated = "";
 
     function formatToday() {
       const d = new Date();
       const days = ["일", "월", "화", "수", "목", "금", "토"];
-      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+      const suffix = lastUpdated ? ` · ${lastUpdated} 갱신 (1시간 자동)` : " · 1시간마다 자동 갱신";
+      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})${suffix}`;
     }
 
     function formatEventTime(iso) {
@@ -466,15 +483,35 @@
         : '<div class="empty">향후 7일 등록된 일정이 없어.</div>';
 
       const tasks = state.tasks || [];
-      const openCount = tasks.filter(t => !t.done).length;
-      document.getElementById("taskCounter").textContent = `남은 ${openCount} / ${tasks.length}`;
+      const openTasks = tasks.filter(t => !t.done);
+      const doneTasks = tasks.filter(t => t.done);
+      const workOpen = openTasks.filter(t => t.group === "회사").length;
+      const persOpen = openTasks.filter(t => t.group === "개인").length;
 
-      const filtered = tasks.filter(t => activeGroup === "전체" || t.group === activeGroup);
+      document.getElementById("taskCounter").textContent = `남은 ${openTasks.length} / 완료 ${doneTasks.length}`;
+
+      const counts = {
+        "전체": openTasks.length,
+        "회사": workOpen,
+        "개인": persOpen,
+        "체크완료": doneTasks.length,
+      };
+      document.querySelectorAll("#taskTabs .tab-btn").forEach(btn => {
+        const g = btn.dataset.grp;
+        btn.textContent = `${g} (${counts[g] ?? 0})`;
+      });
+
+      const filtered = activeGroup === "체크완료"
+        ? doneTasks
+        : openTasks.filter(t => activeGroup === "전체" || t.group === activeGroup);
+
       const tList = document.getElementById("taskList");
       tList.innerHTML = "";
 
       if (!filtered.length) {
-        tList.innerHTML = '<div class="empty">할 일이 없어!</div>';
+        tList.innerHTML = activeGroup === "체크완료"
+          ? '<div class="empty">체크완료된 항목이 아직 없어.</div>'
+          : '<div class="empty">남은 할 일이 없어!</div>';
         return;
       }
 
@@ -528,6 +565,7 @@
         const res = await fetch("api/refresh" + (force ? "?force=1" : ""));
         const data = await res.json();
         state = data;
+        if (data.refreshed_at) lastUpdated = data.refreshed_at;
         render();
       } catch {}
       btn.textContent = "🔄 새로고침";
@@ -548,13 +586,19 @@
       if (data.ok) {
         inp.value = "";
         state.tasks = data.tasks;
+        if (activeGroup === "체크완료") {
+          activeGroup = "전체";
+          document.querySelectorAll("#taskTabs .tab-btn").forEach(b => {
+            b.classList.toggle("active", b.dataset.grp === "전체");
+          });
+        }
         render();
       }
     });
 
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    document.querySelectorAll("#taskTabs .tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll("#taskTabs .tab-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         activeGroup = btn.dataset.grp;
         render();
@@ -566,6 +610,8 @@
     });
 
     render();
+    refreshData(false);
+    setInterval(() => refreshData(false), 3600000);
   </script>
 </body>
 </html>

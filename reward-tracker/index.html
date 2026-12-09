@@ -149,25 +149,60 @@
 
     .filters {
       display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 5px;
+      flex-wrap: nowrap;
+      width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
     }
 
+    .filters::-webkit-scrollbar { display: none; }
+
     .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--muted);
       border-radius: 999px;
-      padding: 7px 13px;
-      font-size: 13px;
+      padding: 7px 9px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .filter-btn.active {
       background: var(--text);
       color: var(--bg);
       border-color: var(--text);
+    }
+
+    .tab-count {
+      display: inline-block;
+      min-width: 17px;
+      margin-left: 4px;
+      padding: 1px 4px;
+      border-radius: 999px;
+      background: rgba(107, 114, 128, 0.16);
+      color: inherit;
+      font-family: 'JetBrains Mono', 'Pretendard', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .filter-btn.active .tab-count {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    @media (max-width: 350px) {
+      .filter-btn { padding: 6px 7px; font-size: 11.5px; }
+      .tab-count { min-width: 16px; margin-left: 3px; padding: 1px 4px; font-size: 10px; }
     }
 
     .grid {
@@ -234,10 +269,24 @@
       line-height: 1.35;
     }
 
+    .card-reward-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+
     .card-reward {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--accent);
+    }
+
+    .card-reward-sub {
+      font-size: 12px;
+      color: var(--muted);
     }
 
     .meta-list {
@@ -424,7 +473,7 @@
     <div class="header">
       <div>
         <h1>💸 수익 테스트 트래커</h1>
-        <p>응모한 공모전·이벤트와 예상 보상을 한눈에</p>
+        <p>AI 비서가 대신 응모·제출한 공모전 &amp; 이벤트 현황</p>
       </div>
       <button class="btn-add" id="openAddBtn">+ 직접 추가</button>
     </div>
@@ -441,9 +490,9 @@
         <div class="stat-sub" id="statWins">당첨 0건</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">기대 최대 보상</div>
-        <div class="stat-value" id="statPotential">0원</div>
-        <div class="stat-sub">대기중 최고가 합산</div>
+        <div class="stat-label">현실 기대 수익</div>
+        <div class="stat-value" id="statRealistic">0원</div>
+        <div class="stat-sub" id="statPotentialSub">대상·1등 포함 최대 0원</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">다음 발표일</div>
@@ -453,11 +502,11 @@
     </div>
 
     <div class="toolbar">
-      <div class="filters">
-        <button class="filter-btn active" data-filter="all">전체</button>
-        <button class="filter-btn" data-filter="waiting">대기중</button>
-        <button class="filter-btn" data-filter="won">당첨</button>
-        <button class="filter-btn" data-filter="lost">미당첨</button>
+      <div class="filters" id="statusFilters">
+        <button class="filter-btn active" data-filter="waiting">대기중<span class="tab-count" id="cntWaiting">0</span></button>
+        <button class="filter-btn" data-filter="won">당첨<span class="tab-count" id="cntWon">0</span></button>
+        <button class="filter-btn" data-filter="lost">미당첨<span class="tab-count" id="cntLost">0</span></button>
+        <button class="filter-btn" data-filter="all">전체<span class="tab-count" id="cntAll">0</span></button>
       </div>
     </div>
 
@@ -511,16 +560,32 @@
     // 예시 데이터입니다. 실제 응모 내역은 브라우저 localStorage에 저장됩니다.
     const BASE_ITEMS = [
       {
-        id: "sample_survey",
-        title: "예시: 시민 만족도 설문 이벤트",
+        id: "sample_quiz",
+        title: "예시: 생활 속 환경 상식 퀴즈",
         category: "퀴즈·설문",
         appliedDate: "2026-01-05",
         announceDate: "2026-01-12",
-        rewardText: "모바일 상품권 5,000원 (100명 추첨)",
-        maxValue: 5000,
-        method: "설문 제출 완료",
-        alarm: "발표일 확인",
+        realisticText: "모바일 상품권 5,000원 (100명 추첨)",
+        jackpotText: "1등 경품: 무선 이어폰 (1명)",
+        realisticValue: 5000,
+        maxValue: 200000,
+        method: "구글폼 3문항 제출 완료",
+        alarm: "발표일 오후 확인",
         url: "https://example.com/event/1"
+      },
+      {
+        id: "sample_survey",
+        title: "예시: 시민 만족도 설문 이벤트",
+        category: "퀴즈·설문",
+        appliedDate: "2026-01-08",
+        announceDate: "2026-01-20",
+        realisticText: "커피 기프티콘 4,500원 (300명 추첨)",
+        jackpotText: "",
+        realisticValue: 4500,
+        maxValue: 4500,
+        method: "설문 12문항 응답 완료",
+        alarm: "당첨 시 개별 문자 발송",
+        url: "https://example.com/event/2"
       },
       {
         id: "sample_contest",
@@ -528,15 +593,17 @@
         category: "공모전",
         appliedDate: "2026-01-10",
         announceDate: "2026-02-05",
-        rewardText: "대상 50,000원 (1명)",
-        maxValue: 50000,
+        realisticText: "심사형 (참가상 없음)",
+        jackpotText: "대상 500,000원 (1명) · 우수 200,000원",
+        realisticValue: 0,
+        maxValue: 500000,
         method: "이메일 접수 완료",
-        alarm: "발표일 확인",
-        url: "https://example.com/event/2"
+        alarm: "발표일 홈페이지 공지 확인",
+        url: "https://example.com/event/3"
       }
     ];
 
-    let currentFilter = "all";
+    let currentFilter = "waiting";
 
     function loadCustomItems() {
       try {
@@ -594,14 +661,23 @@
       const totalCount = items.length;
       const waitItems = items.filter(i => i.state.status === "waiting");
       const wonItems = items.filter(i => i.state.status === "won");
+      const lostItems = items.filter(i => i.state.status === "lost");
+
+      document.getElementById("cntWaiting").textContent = waitItems.length;
+      document.getElementById("cntWon").textContent = wonItems.length;
+      document.getElementById("cntLost").textContent = lostItems.length;
+      document.getElementById("cntAll").textContent = totalCount;
+
       const earnedSum = wonItems.reduce((acc, i) => acc + Number(i.state.earned || 0), 0);
+      const realisticSum = waitItems.reduce((acc, i) => acc + Number(i.realisticValue ?? i.maxValue ?? 0), 0);
       const potentialSum = waitItems.reduce((acc, i) => acc + Number(i.maxValue || 0), 0);
 
       document.getElementById("statTotal").textContent = totalCount + "건";
       document.getElementById("statWait").textContent = "대기중 " + waitItems.length + "건";
       document.getElementById("statEarned").textContent = formatWon(earnedSum);
       document.getElementById("statWins").textContent = "당첨 " + wonItems.length + "건";
-      document.getElementById("statPotential").textContent = formatWon(potentialSum);
+      document.getElementById("statRealistic").textContent = formatWon(realisticSum);
+      document.getElementById("statPotentialSub").textContent = "대상·1등 포함 최대 " + formatWon(potentialSum);
 
       if (waitItems.length > 0) {
         const nextItem = waitItems[0];
@@ -637,7 +713,10 @@
             </div>
           </div>
           <h3 class="card-title">${escapeHtml(item.title)}</h3>
-          <div class="card-reward">${escapeHtml(item.rewardText)}</div>
+          <div class="card-reward-box">
+            <div class="card-reward">현실 기대: ${escapeHtml(item.realisticText || item.rewardText)}</div>
+            ${item.jackpotText ? `<div class="card-reward-sub">${escapeHtml(item.jackpotText)}</div>` : ""}
+          </div>
           <div class="meta-list">
             <span class="meta-label">발표일</span>
             <span class="meta-val">${escapeHtml(item.announceDate || "미정")}</span>
@@ -698,9 +777,9 @@
       return escapeHtml(str);
     }
 
-    document.querySelectorAll(".filter-btn").forEach(btn => {
+    document.querySelectorAll("#statusFilters .filter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll("#statusFilters .filter-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         currentFilter = btn.dataset.filter;
         render();

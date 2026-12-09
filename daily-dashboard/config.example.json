@@ -1,4 +1,6 @@
 {
+  "timezone_offset_hours": 9,
+  "cache_ttl_seconds": 3600,
   "calendars": [
     { "label": "회사", "account": "work@example.com" },
     { "label": "개인", "account": "personal@example.com" }
@@ -8,8 +10,19 @@
     { "label": "사무실", "coords": "37.4980, 127.0276" }
   ],
   "morning_calls": [
-    { "label": "07:40 모닝콜", "path": "scheduled-actions/example-morning-call/action.md" }
+    { "name": "모닝콜", "default_at": "07:00", "path": "scheduled-actions/example-morning-call/action.md" },
+    { "name": "기상 재확인", "default_at": "07:35", "path": "scheduled-actions/example-wakeup-call/action.md" }
   ],
+  "jira_sync": {
+    "me": "홍길동",
+    "task_group": "회사",
+    "project_keys": ["ABCD"],
+    "done_statuses": ["완료", "최종검수", "운영"],
+    "search_query": "{keys} after:{since}",
+    "slack_user_id": "U000000000",
+    "window_days": 2,
+    "state_keep_days": 30
+  },
   "tasks": [
     {
       "id": "t_sample_work",
